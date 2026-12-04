@@ -115,14 +115,16 @@ function RemoteBlogArticle({ slug }: { slug: string | null }) {
 
   const doc = useQuery(blogsApi.getBySlug, slug ? { slug, accessKey } : 'skip')
 
+  const onUnlock = useCallback((key: string) => {
+    if (!slug) return
+    window.localStorage.setItem(`blog-access:${slug}`, key)
+    setAccessKey(key)
+  }, [slug])
+
   if (!slug) return <ArticleNotFound />
   if (doc === undefined) return <ArticleLoading />
   if (doc === null) return <ArticleNotFound />
 
-  const onUnlock = useCallback((key: string) => {
-    window.localStorage.setItem(`blog-access:${slug}`, key)
-    setAccessKey(key)
-  }, [slug])
   const blog = mapRemoteBlog(doc)
   const isUnlocked = doc.hasAccess ?? !blog.isPaid
 
