@@ -1,18 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from 'convex/react'
-import { ArrowLeft, Lock } from 'lucide-react'
+import type { Id } from '../../convex/_generated/dataModel'
+import { ArrowLeft } from 'lucide-react'
 import { BlogArticleHeader } from '@/components/blog/BlogArticleHeader'
 import { BlogContent } from '@/components/blog/BlogContent'
 import { BlogPaywallDialog } from '@/components/blog/BlogPaywallDialog'
 import { Button } from '@/components/ui/button'
 import { mapRemoteBlog } from '@/data/blogMapper'
 import { blogsApi } from '@/data/convexApi'
-import {
-  getAuthorizedBlogHtml,
-  getBlogById,
-  MOCK_BLOGS,
-  type BlogPost,
-} from '@/data/mockBlogs'
+import { getAuthorizedBlogHtml, getBlogById, MOCK_BLOGS, type BlogPost } from '@/data/mockBlogs'
 import { isConvexConfigured } from '@/lib/convex'
 import { useLocation, useNavigate } from '@/navigation/RouterContext'
 import { PATHS } from '@/navigation/paths'
@@ -37,16 +33,10 @@ function BackToLandingButton() {
 function ArticleNotFound() {
   return (
     <article className="mx-auto flex w-full max-w-2xl flex-1 flex-col py-8 sm:py-12">
-      <div className="mb-8">
-        <BackToLandingButton />
-      </div>
-
-      <h1 className="font-serif text-3xl font-normal tracking-tight text-foreground">
-        Article not found
-      </h1>
+      <div className="mb-8"><BackToLandingButton /></div>
+      <h1 className="font-serif text-3xl font-normal tracking-tight text-foreground">Article not found</h1>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-        The essay you are looking for may have moved. Head back to the journal to keep
-        reading.
+        The essay you are looking for may have moved. Head back to the journal to keep reading.
       </p>
     </article>
   )
@@ -55,87 +45,104 @@ function ArticleNotFound() {
 function ArticleLoading() {
   return (
     <article className="mx-auto flex w-full max-w-2xl flex-1 flex-col py-8 sm:py-12">
-      <div className="mb-8">
-        <BackToLandingButton />
-      </div>
+      <div className="mb-8"><BackToLandingButton /></div>
       <p className="text-sm text-muted-foreground">Loading essay…</p>
     </article>
   )
 }
 
-function BlogArticleScreen({ blog }: { blog: BlogPost }) {
-  const [unlockedBlogIds, setUnlockedBlogIds] = useState<Record<string, boolean>>({})
+interface PaymentAccess {
+  blogId: Id<'blogs'>
+  paymentCurrency: 'ITX' | 'UGX' | null
+  onUnlock: (accessKey: string) => void
+}
 
-  const isUnlocked = !blog.isPaid || Boolean(unlockedBlogIds[blog.id])
-
-  const handleUnlock = () => {
-    setUnlockedBlogIds((previous) => ({ ...previous, [blog.id]: true }))
-  }
-
-  const handleRelockCurrentBlog = () => {
-    setUnlockedBlogIds((previous) => ({ ...previous, [blog.id]: false }))
-  }
-
+function BlogArticleScreen({
+  blog,
+  isUnlocked,
+  authorizedHtml,
+  payment,
+}: {
+  blog: BlogPost
+  isUnlocked: boolean
+  authorizedHtml?: string
+  payment?: PaymentAccess
+}) {
   return (
     <article className="mx-auto flex w-full max-w-2xl flex-1 flex-col py-8 sm:py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <BackToLandingButton />
-
-        {blog.isPaid && isUnlocked && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={handleRelockCurrentBlog}
-            className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <Lock aria-hidden="true" className="size-3" />
-            <span>Lock Paywall Preview</span>
-          </Button>
-        )}
       </div>
 
       <BlogArticleHeader blog={blog} isUnlocked={isUnlocked} />
-
       <BlogContent
-        html={getAuthorizedBlogHtml(blog, isUnlocked)}
+        html={authorizedHtml ?? getAuthorizedBlogHtml(blog, isUnlocked)}
         isLocked={!isUnlocked}
       />
 
-      {!isUnlocked && (
-        <BlogPaywallDialog priceAmount={blog.priceAmount} onUnlock={handleUnlock} />
+      {!isUnlocked && payment && (
+        <BlogPaywallDialog
+          blogId={payment.blogId}
+          priceAmount={blog.priceAmount}
+          paymentCurrency={payment.paymentCurrency}
+          onUnlock={payment.onUnlock}
+        />
+      )}
+
+      {!isUnlocked && !payment && (
+        <p role="status" className="mt-6 rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground">
+          Payment access is unavailable while the site is in offline preview mode.
+        </p>
       )}
     </article>
   )
 }
 
 function LocalBlogArticle({ slug }: { slug: string | null }) {
-  const blog = useMemo(
-    () => (slug ? getBlogById(slug) : MOCK_BLOGS[0]),
-    [slug],
-  )
-
+  const blog = useMemo(() => (slug ? getBlogById(slug) : MOCK_BLOGS[0]), [slug])
   if (!blog) return <ArticleNotFound />
-  return <BlogArticleScreen blog={blog} />
+  return <BlogArticleScreen blog={blog} isUnlocked={!blog.isPaid} />
 }
 
 function RemoteBlogArticle({ slug }: { slug: string | null }) {
-  const doc = useQuery(blogsApi.getBySlug, slug ? { slug } : 'skip')
+  const [accessKey, setAccessKey] = useState<string | undefined>(() =>
+    slug ? window.localStorage.getItem(`blog-access:${slug}`) ?? undefined : undefined,
+  )
+
+  useEffect(() => {
+    setAccessKey(slug ? window.localStorage.getItem(`blog-access:${slug}`) ?? undefined : undefined)
+  }, [slug])
+
+  const doc = useQuery(blogsApi.getBySlug, slug ? { slug, accessKey } : 'skip')
 
   if (!slug) return <ArticleNotFound />
   if (doc === undefined) return <ArticleLoading />
   if (doc === null) return <ArticleNotFound />
 
-  return <BlogArticleScreen blog={mapRemoteBlog(doc)} />
+  const onUnlock = useCallback((key: string) => {
+    window.localStorage.setItem(`blog-access:${slug}`, key)
+    setAccessKey(key)
+  }, [slug])
+  const blog = mapRemoteBlog(doc)
+  const isUnlocked = doc.hasAccess ?? !blog.isPaid
+
+  return (
+    <BlogArticleScreen
+      blog={blog}
+      isUnlocked={isUnlocked}
+      authorizedHtml={doc.authorizedHtml}
+      payment={{
+        blogId: doc._id as Id<'blogs'>,
+        paymentCurrency: doc.paymentCurrency ?? null,
+        onUnlock,
+      }}
+    />
+  )
 }
 
 export function BlogDetailsPage() {
   const { search } = useLocation()
   const slug = new URLSearchParams(search).get('id')
 
-  if (isConvexConfigured) {
-    return <RemoteBlogArticle slug={slug} />
-  }
-
-  return <LocalBlogArticle slug={slug} />
+  return isConvexConfigured ? <RemoteBlogArticle slug={slug} /> : <LocalBlogArticle slug={slug} />
 }
