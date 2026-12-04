@@ -116,6 +116,20 @@ pnpm run dev:backend
 ```
 This command will prompt you to log in to Convex, link or create a project, generate files in `convex/_generated/`, and automatically write `VITE_CONVEX_URL` to `.env.local`.
 
+### iotecPay article payments
+The paywall uses iotecPay to collect one-time Mobile Money payments for paid essays. Add these variables to the linked **Convex deployment** (Dashboard → Settings → Environment Variables); keep credentials out of Vite and GitHub:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `IOTEC_AUTH_ISSUER` | iotecPay OAuth realm URL |
+| `IOTEC_AUTH_CLIENT_ID` | iotecPay client ID |
+| `IOTEC_AUTH_CLIENT_SECRET` | iotecPay client secret |
+| `IOTEC_PAY_BASE_URL` | iotecPay API base URL |
+| `IOTEC_PAY_WALLET_ID` | Wallet receiving article payments |
+| `IOTEC_PAY_CURRENCY` | `UGX` for live Ugandan Mobile Money or `ITX` for staging |
+
+Set `IOTEC_PAY_CURRENCY=ITX` for staging and use the provider test numbers `0111777770` through `0111777779`. For live Ugandan payments, use `UGX` and a ten-digit number starting with `07`. Article prices are checked on the Convex server before a collection is started. Readers can restore paid access with the email used for that purchase; add email verification before relying on email-only restore if that does not fit your audience.
+
 ### Step 3: Start the Application
 Once dependencies are installed, start both the Vite frontend server and the Convex backend watcher in parallel:
 ```bash
