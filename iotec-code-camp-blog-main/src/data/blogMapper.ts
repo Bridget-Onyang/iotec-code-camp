@@ -19,6 +19,7 @@ function formatDate(timestamp: number): string {
 
 export function mapRemoteBlog(doc: RemoteBlogDoc): BlogPost {
   const isPaid = doc.subscriptionMode === 'paid'
+  const priceCurrency = doc.paymentCurrency ?? doc.price.currency
 
   return {
     id: doc.slug,
@@ -32,7 +33,7 @@ export function mapRemoteBlog(doc: RemoteBlogDoc): BlogPost {
     isPaid,
     priceLabel: isPaid ? 'Supporter essay' : 'Free read',
     priceAmount: isPaid
-      ? `${doc.price.currency} ${doc.price.amount.toLocaleString('en-US')}`
+      ? `${priceCurrency} ${doc.price.amount.toLocaleString('en-US')}`
       : '',
     imageUrl: doc.coverImageUrl || fallbackCover,
     imageAlt: doc.coverImageData.alt || doc.title,
@@ -41,6 +42,6 @@ export function mapRemoteBlog(doc: RemoteBlogDoc): BlogPost {
       ? { name: doc.author.name, role: doc.author.role }
       : { name: PROFILE.name, role: PROFILE.role },
     previewContentHtml: doc.previewContentHtml,
-    fullContentHtml: doc.fullContentHtml,
+    fullContentHtml: doc.authorizedHtml ?? doc.fullContentHtml,
   }
 }

@@ -1,4 +1,5 @@
 import { makeFunctionReference } from 'convex/server'
+import type { Id } from '../../convex/_generated/dataModel'
 import type { BlogCategory } from '@/data/mockBlogs'
 
 export interface RemoteBlogCoverData {
@@ -17,6 +18,9 @@ export interface RemoteBlogDoc {
   excerpt: string
   previewContentHtml: string
   fullContentHtml: string
+  authorizedHtml?: string
+  hasAccess?: boolean
+  paymentCurrency?: 'ITX' | 'UGX' | null
   category: BlogCategory
   tags?: string[]
   readTime: string
@@ -55,7 +59,11 @@ export const blogsApi = {
   listPublished: makeFunctionReference<'query', Record<string, never>, RemoteBlogDoc[]>(
     'blogs:listPublished',
   ),
-  getBySlug: makeFunctionReference<'query', { slug: string }, RemoteBlogDoc | null>(
+  getBySlug: makeFunctionReference<
+    'query',
+    { slug: string; accessKey?: string },
+    RemoteBlogDoc | null
+  >(
     'blogs:getBySlug',
   ),
   listAll: makeFunctionReference<'query', Record<string, never>, RemoteBlogDoc[]>('blogs:listAll'),
@@ -65,4 +73,24 @@ export const blogsApi = {
   generateCoverUploadUrl: makeFunctionReference<'mutation', Record<string, never>, string>(
     'blogs:generateCoverUploadUrl',
   ),
+}
+
+type TransactionStatus = 'pending' | 'processing' | 'completed' | 'failed'
+
+export const paymentApi = {
+  initiateCollection: makeFunctionReference<
+    'action',
+    { blogId: Id<'blogs'>; phoneNumber: string; email: string },
+    { transactionId: Id<'transactions'>; status: TransactionStatus }
+  >('iotecPay/iotecPayActions:initiateCollection'),
+  checkCollectionStatus: makeFunctionReference<
+    'action',
+    { transactionId: Id<'transactions'> },
+    { status: TransactionStatus; message?: string }
+  >('iotecPay/iotecPayActions:checkCollectionStatus'),
+  restoreAccess: makeFunctionReference<
+    'action',
+    { blogId: Id<'blogs'>; email: string },
+    Id<'transactions'> | null
+  >('iotecPay/iotecPayActions:restoreAccess'),
 }
