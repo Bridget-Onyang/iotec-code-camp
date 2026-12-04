@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { env, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import {
   blogCategoryValidator,
   blogStatusValidator,
@@ -30,13 +30,19 @@ export const listPublished = query({
       .order("desc")
       .take(MAX_PUBLIC_BLOGS);
 
-    return await Promise.all(blogs.map((blog) => resolveCoverUrl(ctx, blog)));
+    return await Promise.all(
+      blogs.map(async (blog) => ({
+        ...(await resolveCoverUrl(ctx, blog)),
+        fullContentHtml: "",
+        paymentCurrency: env.IOTEC_PAY_CURRENCY ?? null,
+      })),
+    );
   },
 });
 
 export const getBySlug = query({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
+  args: { slug: v.string(), accessKey: v.optional(v.string()) },
+  handler: async (ctx, { slug, accessKey }) => {
     const blog = await ctx.db
       .query("blogs")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
@@ -46,7 +52,22 @@ export const getBySlug = query({
       return null;
     }
 
-    return await resolveCoverUrl(ctx, blog);
+    const accessId = accessKey ? ctx.db.normalizeId("transactions", accessKey) : null;
+    const access = accessId ? await ctx.db.get(accessId) : null;
+    const hasAccess =
+      blog.subscriptionMode !== "paid" ||
+      (access?.blogId === blog._id &&
+        access.transactionType === "subscription" &&
+        access.status === "completed");
+    const publicBlog = await resolveCoverUrl(ctx, blog);
+
+    return {
+      ...publicBlog,
+      fullContentHtml: hasAccess ? blog.fullContentHtml : "",
+      authorizedHtml: hasAccess ? blog.fullContentHtml : blog.previewContentHtml,
+      hasAccess,
+      paymentCurrency: env.IOTEC_PAY_CURRENCY ?? null,
+    };
   },
 });
 
@@ -58,7 +79,12 @@ export const listAll = query({
       .order("desc")
       .take(MAX_ADMIN_BLOGS);
 
-    return await Promise.all(blogs.map((blog) => resolveCoverUrl(ctx, blog)));
+    return await Promise.all(
+      blogs.map(async (blog) => ({
+        ...(await resolveCoverUrl(ctx, blog)),
+        fullContentHtml: "",
+      })),
+    );
   },
 });
 
@@ -98,6 +124,12 @@ export const create = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    if (args.subscriptionMode === "paid" && args.price.amount < 500) {
+      throw new ConvexError("Paid essays must be priced at UGX 500 or more.");
+    }
+    if (args.subscriptionMode === "paid" && args.price.currency.toUpperCase() !== "UGX") {
+      throw new ConvexError("Paid essay prices must be stored in UGX.");
+    }
     const slug = args.slug.trim().toLowerCase();
 
     const existing = await ctx.db
