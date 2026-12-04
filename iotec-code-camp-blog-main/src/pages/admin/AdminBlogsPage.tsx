@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from 'convex/react'
-import { Eye, Plus, Search, X } from 'lucide-react'
+import { Eye, Pencil, Plus, Search, X } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { blogsApi } from '@/data/convexApi'
 import { isConvexConfigured } from '@/lib/convex'
@@ -248,24 +248,28 @@ function BlogsTable() {
                     {formatUpdatedAt(blog.updatedAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {blog.status === 'published' ? (
+                    <div className="inline-flex items-center gap-1">
+                      {blog.status === 'published' && (
+                        <Link
+                          to={PATHS.BLOG_DETAILS}
+                          search={`?id=${encodeURIComponent(blog.slug)}`}
+                          aria-label={`View ${blog.title}`}
+                          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-card"
+                        >
+                          <Eye aria-hidden="true" className="size-3.5" />
+                          View
+                        </Link>
+                      )}
                       <Link
-                        to={PATHS.BLOG_DETAILS}
-                        search={`?id=${encodeURIComponent(blog.slug)}`}
-                        aria-label={`View ${blog.title}`}
+                        to={PATHS.ADMIN_BLOG_EDIT}
+                        search={`?id=${encodeURIComponent(blog._id)}`}
+                        aria-label={`Edit ${blog.title}`}
                         className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-card"
                       >
-                        <Eye aria-hidden="true" className="size-3.5" />
-                        View
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                        Edit
                       </Link>
-                    ) : (
-                      <span
-                        className="text-xs text-muted-foreground"
-                        title="Only published blogs can be viewed publicly"
-                      >
-                        —
-                      </span>
-                    )}
+                    </div>
                   </td>
                 </tr>
               ))}

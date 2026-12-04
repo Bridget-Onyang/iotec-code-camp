@@ -11,7 +11,7 @@ export interface RemoteBlogCoverData {
 }
 
 export interface RemoteBlogDoc {
-  _id: string
+  _id: Id<'blogs'>
   slug: string
   title: string
   subtitle: string
@@ -55,6 +55,8 @@ export type CreateBlogArgs = {
   author?: { id: string; name: string; role: string }
 }
 
+export type UpdateBlogArgs = CreateBlogArgs & { id: Id<'blogs'> }
+
 export const blogsApi = {
   listPublished: makeFunctionReference<'query', Record<string, never>, RemoteBlogDoc[]>(
     'blogs:listPublished',
@@ -67,8 +69,14 @@ export const blogsApi = {
     'blogs:getBySlug',
   ),
   listAll: makeFunctionReference<'query', Record<string, never>, RemoteBlogDoc[]>('blogs:listAll'),
+  getForAdmin: makeFunctionReference<'query', { id: Id<'blogs'> }, RemoteBlogDoc | null>(
+    'blogs:getForAdmin',
+  ),
   create: makeFunctionReference<'mutation', CreateBlogArgs, { id: string; slug: string }>(
     'blogs:create',
+  ),
+  update: makeFunctionReference<'mutation', UpdateBlogArgs, { id: Id<'blogs'>; slug: string }>(
+    'blogs:update',
   ),
   generateCoverUploadUrl: makeFunctionReference<'mutation', Record<string, never>, string>(
     'blogs:generateCoverUploadUrl',
@@ -93,4 +101,33 @@ export const paymentApi = {
     { blogId: Id<'blogs'>; email: string },
     Id<'transactions'> | null
   >('iotecPay/iotecPayActions:restoreAccess'),
+}
+
+export interface AdminTransaction {
+  id: Id<'transactions'>
+  createdAt: number
+  amount: number
+  currency: 'UGX' | 'ITX'
+  payerEmail: string
+  payerPhoneNumber: string
+  payerName: string | null
+  status: TransactionStatus
+  statusMessage: string | null
+  type: 'subscription' | 'withdrawal'
+  blogTitle: string
+}
+
+export interface AdminSubscriber {
+  email: string
+  paidArticleCount: number
+  latestPaymentAt: number
+}
+
+export const adminApi = {
+  listTransactions: makeFunctionReference<'query', Record<string, never>, AdminTransaction[]>(
+    'transactions:listAdmin',
+  ),
+  listSubscribers: makeFunctionReference<'query', Record<string, never>, AdminSubscriber[]>(
+    'transactions:listSubscribers',
+  ),
 }

@@ -1,12 +1,16 @@
 import { useEffect, type ComponentType } from 'react'
 import { PublicLayout } from '../layouts/PublicLayout'
-import { AdminLayout } from '../layouts/AdminLayout'
+import { AdminAccessGate } from '../layouts/AdminAccessGate'
 import { LandingPage } from '../pages/LandingPage'
 import { BlogDetailsPage } from '../pages/BlogDetailsPage'
 import { AdminBlogsPage } from '../pages/admin/AdminBlogsPage'
 import { AdminCreateBlogPage } from '../pages/admin/AdminCreateBlogPage'
+import { AdminEditBlogPage } from '../pages/admin/AdminEditBlogPage'
 import { AdminTransactionsPage } from '../pages/admin/AdminTransactionsPage'
 import { AdminUsersPage } from '../pages/admin/AdminUsersPage'
+import { AdminAuthSetupPage } from '../pages/admin/AdminAuthSetupPage'
+import { isClerkConfigured } from '../lib/clerk'
+import { isConvexConfigured } from '../lib/convex'
 import { useLocation, useNavigate } from './RouterContext'
 import { PATHS, type AppPath } from './paths'
 
@@ -52,6 +56,12 @@ export const ROUTES: readonly RouteConfig[] = [
     component: AdminCreateBlogPage,
   },
   {
+    path: PATHS.ADMIN_BLOG_EDIT,
+    title: 'Edit Blog | Admin Dashboard — The Tech Report',
+    layout: 'admin',
+    component: AdminEditBlogPage,
+  },
+  {
     path: PATHS.ADMIN_TRANSACTIONS,
     title: 'Transactions | Admin Dashboard — The Tech Report',
     layout: 'admin',
@@ -59,7 +69,7 @@ export const ROUTES: readonly RouteConfig[] = [
   },
   {
     path: PATHS.ADMIN_USERS,
-    title: 'Users | Admin Dashboard — The Tech Report',
+    title: 'Subscribers | Admin Dashboard — The Tech Report',
     layout: 'admin',
     component: AdminUsersPage,
   },
@@ -89,10 +99,14 @@ export function AppRouter() {
   const PageComponent = ResolvedRoute.component ?? LandingPage
 
   if (ResolvedRoute.layout === 'admin') {
+    if (!isClerkConfigured || !isConvexConfigured) {
+      return <AdminAuthSetupPage />
+    }
+
     return (
-      <AdminLayout>
+      <AdminAccessGate>
         <PageComponent />
-      </AdminLayout>
+      </AdminAccessGate>
     )
   }
 

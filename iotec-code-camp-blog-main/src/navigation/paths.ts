@@ -6,6 +6,7 @@ export const PATHS = {
   ADMIN: '/admin',
   ADMIN_BLOGS: '/admin/blogs',
   ADMIN_BLOG_CREATE: '/admin/blogs/new',
+  ADMIN_BLOG_EDIT: '/admin/blogs/edit',
   ADMIN_TRANSACTIONS: '/admin/transactions',
   ADMIN_USERS: '/admin/users',
 } as const
@@ -30,7 +31,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: ReceiptText,
   },
   {
-    label: 'Users',
+    label: 'Subscribers',
     path: PATHS.ADMIN_USERS,
     icon: Users,
   },
