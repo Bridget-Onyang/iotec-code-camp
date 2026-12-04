@@ -1,5 +1,4 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { FormFieldHeader } from './FormFieldHeader'
 import { FormFieldFeedback } from './FormFieldFeedback'
@@ -96,12 +95,15 @@ export const FormTextInput = forwardRef<HTMLInputElement, FormTextInputProps>(
             </div>
           </div>
         ) : (
-          <Input
+          <input
             ref={ref}
             id={inputId}
             aria-invalid={hasError}
             aria-describedby={hasFeedback ? feedbackId : undefined}
-            className={cn('mt-2', className)}
+            className={cn(
+              'mt-2 flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+              className,
+            )}
             {...inputProps}
           />
         )}
