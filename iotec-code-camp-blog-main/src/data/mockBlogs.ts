@@ -55,24 +55,8 @@ export const MOCK_BLOGS: readonly BlogPost[] = [
       <p class="drop-cap">For a long time, I thought learning meant waiting until I had something finished and impressive to show. Code Camp quietly broke that habit. There is something clarifying about sitting in a room where everyone is mid-build, mid-bug, and mid-question at the same time.</p>
       <p>The first thing I learned was to ask smaller questions. Not “how do I become a great developer?” but “why is this component re-rendering?” Small questions have answers you can test before lunch.</p>
     `,
-    fullContentHtml: `
-      <p class="drop-cap">For a long time, I thought learning meant waiting until I had something finished and impressive to show. Code Camp quietly broke that habit. There is something clarifying about sitting in a room where everyone is mid-build, mid-bug, and mid-question at the same time.</p>
-      <h2>Ask smaller questions</h2>
-      <p>The first thing I learned was to ask smaller questions. Not “how do I become a great developer?” but “why is this component re-rendering?” Small questions have answers you can test before lunch. They compound faster than grand plans.</p>
-      <blockquote>
-        <p>“Small questions have answers you can test before lunch. They compound faster than grand plans.”</p>
-        <cite>— NOTES FROM CODE CAMP, 2026</cite>
-      </blockquote>
-      <h2>Ship before you feel ready</h2>
-      <p>The second was to ship before I felt ready. A deployed page with rough edges teaches more than a perfect folder that never leaves my laptop. Feedback is the real compiler: it tells you where the ideas fail, not just the syntax.</p>
-      <ul>
-        <li><strong>Deploy early:</strong> a live URL invites the kind of feedback a local build never will.</li>
-        <li><strong>Keep the diff small:</strong> one idea per commit makes review and recovery calmer.</li>
-        <li><strong>Ask in public:</strong> a half-formed question often unlocks someone else’s stuck moment too.</li>
-      </ul>
-      <h2>Company for the journey</h2>
-      <p>Most of all, learning in public made the process less lonely. Sharing a broken build, a half-finished feature, or a note that says “I finally understand this” invites other people into the work. That is what Code Camp gave me — not just skills, but company for the journey.</p>
-    `,
+    // Paid article bodies belong in Convex and must not ship in the public bundle.
+    fullContentHtml: '',
   },
   {
     id: 'interfaces-that-get-out-of-the-way',
