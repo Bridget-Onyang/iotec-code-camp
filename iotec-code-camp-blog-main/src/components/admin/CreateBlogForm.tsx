@@ -121,11 +121,11 @@ const blogFormSchema = z
           path: ['priceAmount'],
           message: 'Paid essays need a price.',
         })
-      } else if (!Number.isFinite(amount) || amount <= 0) {
+      } else if (!Number.isFinite(amount) || amount < 500) {
         ctx.addIssue({
           code: 'custom',
           path: ['priceAmount'],
-          message: 'Enter a price greater than zero.',
+          message: 'Enter a price of at least UGX 500.',
         })
       }
     }
@@ -614,7 +614,7 @@ export function CreateBlogForm() {
                     id="blog-currency"
                     type="text"
                     value={fields.priceCurrency}
-                    onChange={(event) => updateField('priceCurrency', event.target.value)}
+                    readOnly
                     aria-invalid={Boolean(errors.priceCurrency)}
                     className={cn(fieldInputClass(Boolean(errors.priceCurrency)), 'uppercase')}
                   />
@@ -627,7 +627,7 @@ export function CreateBlogForm() {
                   <input
                     id="blog-price"
                     type="number"
-                    min="1"
+                    min="500"
                     step="1"
                     value={fields.priceAmount}
                     onChange={(event) => updateField('priceAmount', event.target.value)}
@@ -637,7 +637,7 @@ export function CreateBlogForm() {
                     className={fieldInputClass(Boolean(errors.priceAmount))}
                   />
                   <p id={priceAmountId} className="mt-1.5 text-[11px] text-muted-foreground">
-                    Shown on the card and in the paywall dialog.
+                    Price in UGX. Staging can use ITX through the Convex payment setting.
                   </p>
                   <FieldError id="blog-price-error" message={errors.priceAmount} />
                 </div>
