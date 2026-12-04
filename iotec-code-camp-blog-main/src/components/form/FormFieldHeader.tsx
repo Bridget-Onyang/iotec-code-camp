@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Label } from '@/components/ui/label'
 
 export interface FormFieldHeaderProps {
   htmlFor?: string
@@ -21,14 +20,14 @@ export function FormFieldHeader({
 }: FormFieldHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Label htmlFor={htmlFor}>
+      <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
         <span>{label}</span>
         {required && (
           <span aria-hidden="true" className="text-destructive">
             *
           </span>
         )}
-      </Label>
+      </label>
 
       {counter ? (
         <span
