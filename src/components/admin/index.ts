@@ -1,5 +1,0 @@
-export * from './AdminHeader'
-export * from './AdminSidebar'
-export * from './AdminTitle'
-export * from './AdminContainer'
-export * from './AdminFooter'
