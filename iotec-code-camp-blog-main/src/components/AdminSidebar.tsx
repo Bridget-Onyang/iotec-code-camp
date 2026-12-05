@@ -1,10 +1,11 @@
+import { SignOutButton, useUser } from '@clerk/react'
 import { LogOut, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Link, NavLink, useNavigate } from '../navigation/RouterContext'
+import { Link, NavLink } from '../navigation/RouterContext'
 import { ADMIN_NAV_ITEMS, PATHS } from '../navigation/paths'
 
 export function AdminSidebar() {
-  const navigate = useNavigate()
+  const { user } = useUser()
 
   return (
     <aside className="sticky top-0 flex h-dvh w-60 shrink-0 flex-col justify-between border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -72,24 +73,25 @@ export function AdminSidebar() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs leading-tight font-semibold text-sidebar-foreground">
-                Admin
+                {user?.fullName || user?.username || 'Admin'}
               </p>
               <p className="truncate text-[11px] leading-tight text-muted-foreground">
-                editor@thetechreport.journal
+                {user?.primaryEmailAddress?.emailAddress || 'Signed-in admin'}
               </p>
             </div>
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => navigate(PATHS.LANDING)}
-            aria-label="Exit Admin Dashboard to Landing Page"
-            className="shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground"
-          >
-            <LogOut aria-hidden="true" className="size-4" />
-          </Button>
+          <SignOutButton redirectUrl={PATHS.LANDING}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Sign out of the admin dashboard"
+              className="shrink-0 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+            </Button>
+          </SignOutButton>
         </div>
       </div>
     </aside>

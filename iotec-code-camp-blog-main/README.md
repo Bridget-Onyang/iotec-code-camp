@@ -116,6 +116,30 @@ pnpm run dev:backend
 ```
 This command will prompt you to log in to Convex, link or create a project, generate files in `convex/_generated/`, and automatically write `VITE_CONVEX_URL` to `.env.local`.
 
+### Admin sign-in and access control
+The admin dashboard uses Clerk sign-in connected to Convex. Admin data and blog changes are also
+checked in Convex functions; hiding the dashboard in the browser alone does not grant access.
+
+1. Create a Clerk application and activate the Convex integration. Copy the Clerk **Publishable
+   Key** and **Frontend API URL**.
+2. Add the publishable key to `.env.local` for local development and to the Vercel project as
+   `VITE_CLERK_PUBLISHABLE_KEY`.
+3. Set the Clerk Frontend API URL on each Convex deployment:
+
+   ```bash
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://your-clerk-frontend-api-url
+   ```
+
+4. In Clerk, configure the Convex session token to include the audience `convex` and a `role`
+   claim sourced from `{{user.public_metadata.role}}`. Set the owner account's **Public metadata**
+   to `{ "role": "admin" }`. The same claim is checked by the Convex backend before admin data
+   or mutations are returned.
+5. Run `pnpm run dev:backend` to sync the auth config to development. Add the production Clerk
+   issuer and Vite publishable key to the production Convex/Vercel environments before deploying.
+
+Until those settings exist, the app keeps admin routes closed. Do not put Clerk secret keys or
+payment credentials in frontend variables or commit them to the repository.
+
 ### iotecPay article payments
 The paywall uses iotecPay to collect one-time Mobile Money payments for paid essays. Add these variables to the linked **Convex deployment** (Dashboard → Settings → Environment Variables); keep credentials out of Vite and GitHub:
 

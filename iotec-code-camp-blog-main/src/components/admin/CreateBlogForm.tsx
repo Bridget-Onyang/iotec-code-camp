@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { toast } from '@/components/ui/toaster'
-import { blogsApi, type CreateBlogArgs } from '@/data/convexApi'
+import { blogsApi, type CreateBlogArgs, type RemoteBlogDoc, type UpdateBlogArgs } from '@/data/convexApi'
 import type { BlogCategory } from '@/data/mockBlogs'
 import { PROFILE } from '@/data/profile'
 import { cn } from '@/lib/utils'
@@ -228,19 +228,34 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-export function CreateBlogForm() {
+export function CreateBlogForm({ blog }: { blog?: RemoteBlogDoc }) {
   const navigate = useNavigate()
   const createBlog = useMutation(blogsApi.create)
+  const updateBlog = useMutation(blogsApi.update)
   const generateCoverUploadUrl = useMutation(blogsApi.generateCoverUploadUrl)
 
   const slugId = useId()
   const priceAmountId = useId()
   const coverAltId = useId()
 
-  const [fields, setFields] = useState<FormFields>(EMPTY_FIELDS)
-  const [bodyHtml, setBodyHtml] = useState('')
+  const [fields, setFields] = useState<FormFields>(() => blog ? {
+    title: blog.title,
+    slug: blog.slug,
+    subtitle: blog.subtitle,
+    excerpt: blog.excerpt,
+    category: blog.category,
+    status: blog.status,
+    subscriptionMode: blog.subscriptionMode,
+    priceCurrency: blog.price.currency,
+    priceAmount: blog.subscriptionMode === 'paid' ? String(blog.price.amount) : '',
+    tags: blog.tags?.join(', ') ?? '',
+    coverAlt: blog.coverImageData.alt,
+    coverCaption: blog.coverImageData.caption,
+    coverUrl: blog.coverImageUrl ?? '',
+  } : EMPTY_FIELDS)
+  const [bodyHtml, setBodyHtml] = useState(blog?.fullContentHtml ?? '')
   const [coverFile, setCoverFile] = useState<File | null>(null)
-  const [slugTouched, setSlugTouched] = useState(false)
+  const [slugTouched, setSlugTouched] = useState(Boolean(blog))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -254,7 +269,7 @@ export function CreateBlogForm() {
       Underline,
       Placeholder.configure({ placeholder: 'Write the essay here…' }),
     ],
-    content: '<p></p>',
+    content: blog?.fullContentHtml || '<p></p>',
     onUpdate: ({ editor: instance }) => {
       setBodyHtml(instance.getHTML())
       setErrors((previous) =>
@@ -366,17 +381,25 @@ export function CreateBlogForm() {
         coverImageData: {
           alt: data.coverAlt || data.title,
           caption: data.coverCaption,
-          fileName: coverFile?.name,
-          fileSize: coverFile?.size,
+          fileName: coverFile?.name ?? blog?.coverImageData.fileName,
+          fileSize: coverFile?.size ?? blog?.coverImageData.fileSize,
+          dimensions: blog?.coverImageData.dimensions,
         },
-        author,
+        author: blog?.author ?? author,
       }
 
-      await createBlog(args)
+      if (blog) {
+        const updateArgs: UpdateBlogArgs = { ...args, id: blog._id }
+        await updateBlog(updateArgs)
+      } else {
+        await createBlog(args)
+      }
 
       toast.success(
-        data.status === 'published' ? 'Essay published' : 'Essay saved',
-        data.status === 'published'
+        blog ? 'Essay updated' : data.status === 'published' ? 'Essay published' : 'Essay saved',
+        blog
+          ? `“${data.title}” was updated.`
+          : data.status === 'published'
           ? `“${data.title}” is now live on the landing page.`
           : `“${data.title}” was saved as ${data.status}.`,
       )
@@ -759,8 +782,8 @@ export function CreateBlogForm() {
               {isSubmitting
                 ? 'Saving…'
                 : fields.status === 'published'
-                  ? 'Publish Essay'
-                  : 'Save Essay'}
+                  ? blog ? 'Update Essay' : 'Publish Essay'
+                  : blog ? 'Save Changes' : 'Save Essay'}
             </span>
           </Button>
           <Button

@@ -1,6 +1,67 @@
 import {ConvexError, v} from "convex/values";
-import {env, internalMutation, internalQuery} from "./_generated/server";
+import {env, internalMutation, internalQuery, query} from "./_generated/server";
 import {currencyValidator, transactionStatusValidator} from "./schema"
+import {requireAdmin} from "./adminAuth";
+
+export const listAdmin = query({
+    args: {},
+    handler: async (ctx) => {
+        await requireAdmin(ctx);
+        const rows = await ctx.db.query("transactions").order("desc").take(100);
+        return await Promise.all(rows.map(async (row) => {
+            const blog = await ctx.db.get(row.blogId);
+            return {
+                id: row._id,
+                createdAt: row._creationTime,
+                amount: row.amount,
+                currency: row.currency,
+                payerEmail: row.payerEmail,
+                payerPhoneNumber: row.payerPhoneNumber,
+                payerName: row.payerName ?? null,
+                status: row.status,
+                statusMessage: row.statusMessage ?? null,
+                type: row.transactionType,
+                blogTitle: blog?.title ?? "Deleted article",
+            };
+        }));
+    },
+});
+
+export const listSubscribers = query({
+    args: {},
+    handler: async (ctx) => {
+        await requireAdmin(ctx);
+        const completed = await ctx.db
+            .query("transactions")
+            .withIndex("by_status_and_transactionType", (q) =>
+                q.eq("status", "completed").eq("transactionType", "subscription"),
+            )
+            .order("desc")
+            .take(500);
+
+        const subscribers = new Map<string, {
+            email: string;
+            paidArticleCount: number;
+            latestPaymentAt: number;
+            articleIds: Set<string>;
+        }>();
+        for (const row of completed) {
+            const existing = subscribers.get(row.payerEmail) ?? {
+                email: row.payerEmail,
+                paidArticleCount: 0,
+                latestPaymentAt: row._creationTime,
+                articleIds: new Set<string>(),
+            };
+            existing.articleIds.add(row.blogId);
+            existing.paidArticleCount = existing.articleIds.size;
+            subscribers.set(row.payerEmail, existing);
+        }
+
+        return Array.from(subscribers.values())
+            .sort((a, b) => b.latestPaymentAt - a.latestPaymentAt)
+            .map(({ articleIds: _articleIds, ...subscriber }) => subscriber);
+    },
+});
 
 export const create = internalMutation({
     args: {

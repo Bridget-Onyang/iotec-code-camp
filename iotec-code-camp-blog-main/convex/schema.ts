@@ -49,6 +49,7 @@ export default defineSchema({
       "by_blogId_and_payerEmail_and_status_and_transactionType",
       ["blogId", "payerEmail", "status", "transactionType"],
     )
+    .index("by_status_and_transactionType", ["status", "transactionType"])
     .index(
       "by_blogId_and_payerEmail_and_transactionType",
       ["blogId", "payerEmail", "transactionType"],
