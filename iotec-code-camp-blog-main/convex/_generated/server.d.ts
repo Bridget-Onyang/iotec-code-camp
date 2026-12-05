@@ -30,7 +30,6 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
-  readonly CLERK_JWT_ISSUER_DOMAIN: string | undefined;
   readonly IOTEC_AUTH_CLIENT_ID: string | undefined;
   readonly IOTEC_AUTH_CLIENT_SECRET: string | undefined;
   readonly IOTEC_AUTH_ISSUER: string | undefined;

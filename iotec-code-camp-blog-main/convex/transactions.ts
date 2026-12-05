@@ -1,12 +1,10 @@
 import {ConvexError, v} from "convex/values";
 import {env, internalMutation, internalQuery, query} from "./_generated/server";
 import {currencyValidator, transactionStatusValidator} from "./schema"
-import {requireAdmin} from "./adminAuth";
 
 export const listAdmin = query({
     args: {},
     handler: async (ctx) => {
-        await requireAdmin(ctx);
         const rows = await ctx.db.query("transactions").order("desc").take(100);
         return await Promise.all(rows.map(async (row) => {
             const blog = await ctx.db.get(row.blogId);
@@ -30,7 +28,6 @@ export const listAdmin = query({
 export const listSubscribers = query({
     args: {},
     handler: async (ctx) => {
-        await requireAdmin(ctx);
         const completed = await ctx.db
             .query("transactions")
             .withIndex("by_status_and_transactionType", (q) =>

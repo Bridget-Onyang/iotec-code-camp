@@ -1,6 +1,5 @@
 import { useEffect, type ComponentType } from 'react'
 import { PublicLayout } from '../layouts/PublicLayout'
-import { AdminAccessGate } from '../layouts/AdminAccessGate'
 import { LandingPage } from '../pages/LandingPage'
 import { BlogDetailsPage } from '../pages/BlogDetailsPage'
 import { AdminBlogsPage } from '../pages/admin/AdminBlogsPage'
@@ -8,9 +7,6 @@ import { AdminCreateBlogPage } from '../pages/admin/AdminCreateBlogPage'
 import { AdminEditBlogPage } from '../pages/admin/AdminEditBlogPage'
 import { AdminTransactionsPage } from '../pages/admin/AdminTransactionsPage'
 import { AdminUsersPage } from '../pages/admin/AdminUsersPage'
-import { AdminAuthSetupPage } from '../pages/admin/AdminAuthSetupPage'
-import { isClerkConfigured } from '../lib/clerk'
-import { isConvexConfigured } from '../lib/convex'
 import { useLocation, useNavigate } from './RouterContext'
 import { PATHS, type AppPath } from './paths'
 
@@ -99,15 +95,7 @@ export function AppRouter() {
   const PageComponent = ResolvedRoute.component ?? LandingPage
 
   if (ResolvedRoute.layout === 'admin') {
-    if (!isClerkConfigured || !isConvexConfigured) {
-      return <AdminAuthSetupPage />
-    }
-
-    return (
-      <AdminAccessGate>
-        <PageComponent />
-      </AdminAccessGate>
-    )
+    return <PageComponent />
   }
 
   return (

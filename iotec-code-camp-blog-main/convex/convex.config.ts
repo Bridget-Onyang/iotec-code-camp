@@ -3,7 +3,6 @@ import { v } from "convex/values";
 
 export default defineApp({
   env: {
-    CLERK_JWT_ISSUER_DOMAIN: v.optional(v.string()),
     IOTEC_PAY_BASE_URL: v.optional(v.string()),
     IOTEC_PAY_WALLET_ID: v.optional(v.string()),
     IOTEC_PAY_CURRENCY: v.optional(
